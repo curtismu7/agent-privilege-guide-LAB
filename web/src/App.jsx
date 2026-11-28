@@ -144,7 +144,7 @@ export default function App() {
         )}
       </main>
         <HelpDialog isOpen={helpOpen} onClose={() => setHelpOpen(false)} sections={HELP_SECTIONS} docsUrl="https://github.com/curtismu7/agent-privilege-guide-LAB#readme" />
-        <ModeModal mode={info?.mode === "real" ? "real" : "mock"} lines={MODE_LINES} storageKey="apg-mode" />
+        <ModeModal mode={info ? (info.mode === "real" ? "real" : "mock") : null} lines={MODE_LINES} storageKey="apg-mode" />
     </div>
   );
 }
