@@ -88,22 +88,56 @@ describe("the rule-19 Mock/Real toggle", () => {
     expect(screen.getByTestId("mode-modal")).toHaveTextContent(/simulated/);
   });
 
-  it("Real is disabled with a how-to tooltip when realAvailable is false, and the server's 409 keeps Mock", async () => {
-    stubFetch();
-    render(<App />);
-    const bar = within(await screen.findByTestId("top-menu"));
-    const real = await bar.findByTestId("mode-real");
-    expect(real).toBeDisabled();
-    expect(real).toHaveAttribute("title", expect.stringContaining("REAL_"));
-  });
-
-  it("a 409 from POST /api/mode leaves the mode badge on mock", async () => {
+  it("the no-live-engine lab discloses Mock in its modal and has no Real switch", async () => {
     stubFetch();
     render(<App />);
     await screen.findByTestId("top-menu");
-    expect(screen.getByTestId("mode-badge")).toHaveTextContent("mock");
-    // the toggle is disabled, so the 409 path is exercised through the API layer: setMode rejects nothing but the badge never moves
-    expect(screen.getByTestId("mode-badge")).toHaveTextContent("mock");
+    expect(screen.getByTestId("mode-modal")).toHaveAttribute("data-mode", "mock");
+    expect(screen.queryByTestId("mode-seg")).toBeNull();
+    expect(screen.queryByTestId("mode-real")).toBeNull();
+  });
+
+  it("desktop tabs and phone-sheet tabs both lead to the same guide content", async () => {
+    stubFetch();
+    render(<App />);
+    await screen.findByTestId("top-menu");
+    const nav = document.querySelector('header > nav[aria-label="Lab sections"]');
+    expect(nav).toBeInTheDocument();
+    const user = userEvent.setup();
+    for (const label of ["Mental model", "Agent Registry", "Agentic Apps", "Federated Identity", "Self-Hosted", "Platform Agents", "Diagrams", "Facts & Talk", "Compare all five"]) {
+      expect(within(nav).getByText(label, { selector: "a" })).toBeInTheDocument();
+    }
+    await user.click(within(nav).getByText("Agent Registry", { selector: "a" }));
+    expect(await screen.findByText("use when onboarding agents")).toBeInTheDocument();
+    await user.click(screen.getByTestId("menu-button"));
+    const sheet = await screen.findByTestId("menu-sheet");
+    expect(within(sheet).getByRole("link", { name: "Shelf" })).toHaveAttribute("href", "https://shelf.example");
+    for (const label of ["Present", "Talk track", "Help", "Reset", "v0.1.0"]) {
+      expect(within(sheet).getByRole("button", { name: label })).toBeInTheDocument();
+    }
+    await user.click(within(sheet).getByRole("link", { name: "Diagrams" }));
+    expect(await screen.findByTestId("tab-diagram")).toBeInTheDocument();
+    expect(screen.queryByTestId("menu-sheet")).toBeNull();
+  });
+
+  it("a saved diagram tab carries the long-name and opening workflow", async () => {
+    window.location.hash = "#diagram";
+    stubFetch();
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "apg-agent-registry", level: 2 })).toBeInTheDocument();
+    expect(screen.getByTestId("pat-node-a")).toHaveTextContent("A");
+    expect(document.querySelectorAll("header > nav[aria-label='Lab sections']")).toHaveLength(1);
+  });
+
+  it("the shared View menu changes theme and root text scale", async () => {
+    stubFetch();
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("view-menu"));
+    await user.click(screen.getByTestId("view-theme-dark"));
+    expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+    await user.click(screen.getByTestId("view-font-L"));
+    expect(document.documentElement.style.getPropertyValue("--fs")).toBe("18px");
   });
 });
 
@@ -113,10 +147,10 @@ describe("tabs", () => {
     render(<App />);
     await screen.findByTestId("top-menu");
     for (const label of ["Mental model", "Agent Registry", "Agentic Apps", "Federated Identity", "Self-Hosted", "Platform Agents", "Diagrams", "Facts & Talk"]) {
-      expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
+      expect(screen.getAllByRole("link", { name: label })[0]).toBeInTheDocument();
     }
     const user = userEvent.setup();
-    await user.click(screen.getByRole("link", { name: "Agent Registry" }));
+    await user.click(screen.getAllByRole("link", { name: "Agent Registry" })[0]);
     expect(await screen.findByText("use when onboarding agents")).toBeInTheDocument();
     expect(screen.getByText("wf")).toBeInTheDocument();
     expect(screen.getByText("ci")).toBeInTheDocument();
@@ -126,7 +160,7 @@ describe("tabs", () => {
     stubFetch();
     render(<App />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("link", { name: "Diagrams" }));
+    await user.click((await screen.findAllByRole("link", { name: "Diagrams" }))[0]);
     expect(await screen.findByTestId("pattern-canvas")).toBeInTheDocument();
     await user.click(screen.getByTestId("diagram-pick-apg-mental-model"));
     expect(globalThis.fetch).toHaveBeenCalledWith("/api/diagram?name=apg-mental-model", expect.anything());
@@ -136,7 +170,7 @@ describe("tabs", () => {
     stubFetch();
     render(<App />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("link", { name: "Facts & Talk" }));
+    await user.click((await screen.findAllByRole("link", { name: "Facts & Talk" }))[0]);
     expect(await screen.findByText("measured fact")).toBeInTheDocument();
     expect(screen.getByText("UNVERIFIED")).toBeInTheDocument();
     expect(screen.queryByText("say")).toBeNull(); // the talk track opens from the header toggle

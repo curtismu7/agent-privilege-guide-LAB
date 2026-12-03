@@ -1,18 +1,14 @@
-// Deployment configuration: the Mock/Real toggle (rule 19). Mock is the only fully-offline mode and the default.
-// Real mode in this lab changes nothing external: the lab contacts no console API and no remote encoder
-// (the netguard refuses every non-loopback socket). Real is therefore available only when the lab's own
-// APG_MODE_REAL=1 is set, and even then the page keeps saying everything is simulated.
-export function realAvailableFrom(env = process.env) { return env.APG_MODE_REAL === '1'; }
+// This is a guided, offline simulation. There is no live engine, console API or remote
+// encoder, so the final-UI standard's no-real-call exception always offers Mock only.
+// Legacy APG_MODE_REAL=1 / MODE=real settings cannot pretend otherwise.
+export function realAvailableFrom() { return false; }
 
-export function realProblemFrom(env = process.env) {
-  return 'This lab has no live mode: it contacts no Privilege console and no remote encoder. Set APG_MODE_REAL=1 only to enable the real settings form against this lab\'s own state. Mock keeps working.';
+export function realProblemFrom() {
+  return 'This lab has no live mode: it contacts no Privilege console and no remote encoder. Every guide remains available in Mock.';
 }
 
-// The launch mode. Default: Real if enabled, else Mock. The runtime mode (POST /api/mode) starts from this.
 export function modeFrom(env = process.env) {
-  if (env.MODE === undefined || env.MODE === '') return realAvailableFrom(env) ? 'real' : 'mock';
   const m = env.MODE;
-  if (m !== 'mock' && m !== 'real') throw new Error(`MODE=${String(m).slice(0, 20)} is not available: this app has mock and real modes`);
-  if (m === 'real' && !realAvailableFrom(env)) throw new Error('MODE=real requested but APG_MODE_REAL=1 is not set');
-  return m;
+  if (m === undefined || m === '' || m === 'mock' || m === 'real') return 'mock';
+  throw new Error(`MODE=${String(m).slice(0, 20)} is not available: this lab has only a mock mode`);
 }

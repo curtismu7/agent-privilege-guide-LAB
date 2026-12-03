@@ -10,7 +10,7 @@
       "composeFile": "agent-privilege-guide/docker-compose.yml",
       "composeOverlays": [],
       "pingProducts": [],
-      "notes": "Host-run: ./scripts/run.sh (port 7826). Mock needs no tenant and no credentials. Docker: docker compose up -d --build (published on 127.0.0.1 only). Mock-only by design: no live engine, zero outbound calls in any mode; APG_MODE_REAL=1 only enables the rule-19 Real switch. Derived from the AI-DEMO2 field guide, rewritten customer-neutral.",
+      "notes": "Host-run: ./scripts/run.sh (port 7826). Mock needs no tenant and no credentials. Docker: docker compose up -d --build (published on 127.0.0.1 only). Mock-only by design: no live engine and no Real switch, zero outbound calls; legacy Real settings safely start Mock. Derived from the AI-DEMO2 field guide, rewritten customer-neutral.",
       "repo": "https://github.com/curtismu7/agent-privilege-guide-LAB",
       "catalogId": "D134",
       "alsoCatalogIds": [],

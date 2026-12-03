@@ -81,10 +81,11 @@ test('POST /api/mode: exact body only, 409 with the reason when real is not enab
   });
   await withServer(async (url) => {
     const on = await post(url, '/api/mode', { source: 'real' });
-    assert.equal(on.status, 200);
+    assert.equal(on.status, 409);
     const info = await (await fetch(`${url}/api/info`)).json();
-    assert.equal(info.source, 'real');
-    assert.equal(info.simulated, true, 'real mode in this lab is still a simulation — the page keeps its banner');
+    assert.equal(info.source, 'mock');
+    assert.equal(info.realAvailable, false);
+    assert.equal(info.simulated, true, 'the guide is simulated and has no real engine');
     const back = await post(url, '/api/mode', { source: 'mock' });
     assert.equal((await back.json()).source, 'mock');
   }, { env: { APG_MODE_REAL: '1' } });

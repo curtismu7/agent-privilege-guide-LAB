@@ -20,11 +20,11 @@ export const HELP_SECTIONS = [
     body: [
       "Tabs: Mental model, Compare all five, one tab per console section (Agent Registry, Agentic Apps, Federated Identity, Self-Hosted, Platform Agents), Diagrams, Facts & Talk.",
       "Diagrams are ReactFlow: movable boxes, Simulate, Reset (restores box positions) and a speed control. On Facts & Talk you get the measured/UNVERIFIED list and the talk track.",
-      "The header has the Mock/Real toggle, theme, Present (the P key toggles it), Talk track, version (opens release notes) and Reset (restores this workspace's recorded runs)."
+      "The header has View (theme and Small/Medium/Large text), Present (the P key toggles it), Talk track, version (opens release notes), Shelf and Reset (restores this workspace's recorded runs). Compact screens put these tools with all nine tabs in Menu."
     ]
   },
   {
     heading: "Mock and Real",
-    body: "Mock-only by design: this lab is a guided tour, not a console client. There is no live engine and no live mode — it contacts no Privilege console, no gateway and no remote service in any mode. The 'Real' switch only changes the mode label (the MOCK or REAL modal and the header badge); the content is the same simulation either way, and nothing leaves your machine."
+    body: "Mock-only by design: this lab is a guided tour, not a console client. There is no live engine and no Real control — it contacts no Privilege console, no gateway and no remote service. The first-use MOCK disclosure explains the simulation once per session; all nine guide destinations stay available and nothing leaves your machine."
   }
 ];

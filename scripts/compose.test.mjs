@@ -54,7 +54,7 @@ test('the container is locked down: read-only fs, no capabilities, no new privil
   assert.match(compose, /no-new-privileges:true/);
 });
 
-test('start mode: compose replaces the image MODE=mock with APG_MODE, empty when unset; Real needs APG_MODE_REAL=1', async () => {
+test('start mode: legacy Real settings cannot enable a nonexistent live engine', async () => {
   const compose = here('docker-compose.yml');
   const lab = new RegExp('^  agent-privilege-guide:\\n((?:    .*\\n|\\n)+)', 'm').exec(compose)?.[1] ?? '';
   assert.ok(lab, 'the lab service exists');
@@ -63,7 +63,7 @@ test('start mode: compose replaces the image MODE=mock with APG_MODE, empty when
   assert.match(here('Dockerfile'), /^ENV .*\bMODE=mock\b/m, 'the image default stays mock (rule 19) for a plain docker run');
   const { modeFrom } = await import('../server/src/config.js');
   assert.equal(modeFrom({ MODE: '' }), 'mock', 'no opt-in: Mock');
-  assert.equal(modeFrom({ MODE: '', APG_MODE_REAL: '1' }), 'real', 'opt-in: Real');
+  assert.equal(modeFrom({ MODE: '', APG_MODE_REAL: '1' }), 'mock', 'legacy opt-in still has no live engine: Mock');
   assert.equal(modeFrom({ MODE: 'mock', APG_MODE_REAL: '1' }), 'mock');
 });
 

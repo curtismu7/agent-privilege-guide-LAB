@@ -1,23 +1,22 @@
 import React, { useCallback, useEffect, useState } from "react";
-import TopMenu from "./top-menu/TopMenu.jsx";
+import TopMenu, { applyFontSize } from "./top-menu/TopMenu.jsx";
 import ModeModal from "./mode-modal/ModeModal.jsx";
 import DiagramTab from "./components/DiagramTab.jsx";
 import TalkTrack from "./components/TalkTrack.jsx";
 import HelpDialog from "./help-dialog/HelpDialog.jsx";
 import { HELP_SECTIONS } from "./helpContent";
 import Compare from "./components/Compare.jsx";
-import ShelfLink from "./components/ShelfLink.jsx";
+import "./components/ShelfLink.jsx";
 import ReleaseNotes from "./components/ReleaseNotes.jsx";
 import VerifyMark from "./components/VerifyMark.jsx";
 import PatternDiagram from "./components/PatternDiagram.jsx";
-import { getJson, setMode } from "./api";
+import { getJson } from "./api";
 import { workspaceId } from "./workspace";
+import { useHeaderNav } from "./useHeaderNav";
 
-// The Real-or-mock modal's lines (it replaced the simulation banner and its REAL MODE line). Real here only means the mode switch reports real:
-// the content is the same simulation either way, and the lab has no live engine.
+// The first-use disclosure is always MOCK: this guide has no live engine or real call.
 export const MODE_LINES = {
-  mock: "A guided tour, not a console: everything here is simulated. Page text comes from the field guide, product behaviours it does not source are labelled UNVERIFIED, and there is no tenant, no outbound network and no credentials.",
-  real: "Real only means the mode switch reports real: this lab has no live engine and reads no live system, so the content is the same simulation. No tenant, no outbound network.",
+  mock: "A guided tour, not a console: everything here is simulated and there is no live engine. Page text comes from the field guide, product behaviours it does not source are labelled UNVERIFIED, and there is no tenant, no outbound network and no credentials.",
 };
 
 const TABS = [
@@ -45,6 +44,7 @@ export default function App() {
   const [tab, setTab] = useState("mental-model");
   const [story, setStory] = useState(null);
   const [info, setInfo] = useState(null);
+  const [shelfUrl, setShelfUrl] = useState(null);
   const [error, setError] = useState(null);
   const [resetSignal, setResetSignal] = useState(0);
   const [present, setPresent] = useState(false);
@@ -52,11 +52,14 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [theme, setTheme] = useState(() => (localStorage.getItem("theme") || "auto"));
+  const [fontSize, setFontSize] = useState(() => (localStorage.getItem("apg.font") || "M"));
+  const { header, nav, inline } = useHeaderNav(Boolean(story));
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme === "auto" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : theme;
     localStorage.setItem("theme", theme);
   }, [theme]);
+  useEffect(() => { applyFontSize(fontSize); localStorage.setItem("apg.font", fontSize); }, [fontSize]);
 
   const loadAll = useCallback(async () => {
     try {
@@ -71,6 +74,13 @@ export default function App() {
     }
   }, []);
   useEffect(() => { loadAll(); }, [loadAll]);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/shelf").then((r) => (r.ok ? r.json() : null)).then((data) => {
+      if (alive) setShelfUrl(data?.shelfUrl || null);
+    }).catch(() => { /* the optional Shelf link stays hidden if unavailable */ });
+    return () => { alive = false; };
+  }, []);
 
   const reset = async () => {
     await fetch("/api/reset", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
@@ -78,33 +88,52 @@ export default function App() {
     await loadAll();
   };
 
-  const changeMode = async (source) => {
-    const r = await fetch("/api/mode", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source }) });
-    if (r.ok) setInfo((i) => ({ ...i, mode: source, source }));
-    return r.ok;
-  };
+  useEffect(() => {
+    if (TABS.some((t) => t.id === window.location.hash.slice(1))) setTab(window.location.hash.slice(1));
+  }, []);
 
   if (error && !story) return <p className="app-error">The lab could not start: {error}</p>;
   if (!story) return <p className="muted">Loading…</p>;
 
   const section = story.sections.find((s) => s.id === tab);
+  const select = (id) => {
+    setTab(id);
+    try { window.history.replaceState(null, "", `#${id}`); } catch { /* storage/history unavailable */ }
+  };
+  const closeMenuOnTab = (event) => {
+    if (!event.target.closest(".sheet__nav a[href]")) return;
+    const button = document.querySelector('[data-testid="menu-button"]');
+    button?.click();
+    button?.focus();
+  };
+  const tabs = (
+    <nav className="sheet__nav" aria-label="Lab sections">
+      {TABS.map((t) => (
+        <a key={t.id} href={`#${t.id}`} aria-current={tab === t.id ? "page" : undefined} onClick={(e) => { e.preventDefault(); select(t.id); }}>{t.label}</a>
+      ))}
+    </nav>
+  );
 
   return (
     <div className={present ? "app app--presenter" : "app"}>
-      <header className="shell-bar">
+      <header ref={header} className="shell-bar" onClick={closeMenuOnTab}>
         <span className="shell-brand">
-          <span className="shell-logo">AI</span>
-          Agent Privilege Field Guide
-          <span className={`shell-badge ${info?.mode === "real" ? "shell-badge--real" : ""}`} data-testid="mode-badge">{info?.mode ?? "…"}</span>
+          <span className="brand-mark" aria-hidden="true">◈</span>
+          <span className="shell-brand__text">
+            <h1>Agent Privilege Field Guide</h1>
+            <span className="shell-brand__tag">When to use what</span>
+          </span>
         </span>
-        <nav className="shell-nav" aria-label="Tabs">
+        <nav ref={nav} hidden={!inline} className="shell-bar__nav" aria-label="Lab sections" tabIndex={0}>
           {TABS.map((t) => (
-            <a key={t.id} href={`#${t.id}`} aria-current={tab === t.id ? "page" : undefined} onClick={(e) => { e.preventDefault(); setTab(t.id); }}>{t.label}</a>
+            <a key={t.id} href={`#${t.id}`} aria-current={tab === t.id ? "page" : undefined} onClick={(e) => { e.preventDefault(); select(t.id); }}>{t.label}</a>
           ))}
         </nav>
         <TopMenu
-          mode={{ value: info?.mode ?? "mock", onChange: changeMode, realAvailable: info?.realAvailable, realHint: info?.realHint }}
+          extra={<VerifyMark id="agent-privilege-guide" />}
+          shelfUrl={shelfUrl || undefined}
           theme={{ value: theme, onChange: setTheme }}
+          fontSize={{ value: fontSize, onChange: setFontSize }}
           present={{ active: present, onToggle: () => setPresent((p) => !p) }}
           talkTrack={{ active: talkOpen, onToggle: () => setTalkOpen((t) => !t) }}
           help={{ onClick: () => setHelpOpen(true), title: "What this lab is, and what is simulated" }}
@@ -112,8 +141,7 @@ export default function App() {
           version={info?.version ? `v${info.version}` : undefined}
           onVersion={() => setNotesOpen(true)}
         >
-          <ShelfLink />
-          <VerifyMark id="agent-privilege-guide" />
+          {tabs}
         </TopMenu>
         {notesOpen && <ReleaseNotes version={info?.version ? `v${info.version}` : ""} onClose={() => setNotesOpen(false)} />}
       </header>
@@ -144,7 +172,7 @@ export default function App() {
         )}
       </main>
         <HelpDialog isOpen={helpOpen} onClose={() => setHelpOpen(false)} sections={HELP_SECTIONS} docsUrl="https://github.com/curtismu7/agent-privilege-guide-LAB#readme" />
-        <ModeModal mode={info ? (info.mode === "real" ? "real" : "mock") : null} lines={MODE_LINES} storageKey="apg-mode" />
+        <ModeModal mode={info ? "mock" : null} lines={MODE_LINES} storageKey="apg-mode" />
     </div>
   );
 }
@@ -163,7 +191,7 @@ function SectionPage({ section, resetSignal }) {
     <section data-testid={`tab-${section.id}`}>
       <div className="panel">
         <p className="section-label">Section {section.n} · {section.tagline}</p>
-        <h1><span className="step-num" aria-hidden="true">{section.n}</span>{section.name}</h1>
+        <h2 className="page-title"><span className="step-num" aria-hidden="true">{section.n}</span>{section.name}</h2>
         <p className="intro">{section.what}</p>
       </div>
       <div className="duo">
@@ -204,7 +232,7 @@ function MentalModel({ story, resetSignal }) {
   return (
     <section data-testid="tab-mental-model">
       <div className="panel">
-        <h1>Mental model</h1>
+        <h2 className="page-title">Mental model</h2>
         <p className="intro">{mm.intro}</p>
       </div>
       <div className="duo">

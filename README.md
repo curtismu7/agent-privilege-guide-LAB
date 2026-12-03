@@ -43,7 +43,7 @@ Through the shared lab-proxy: `https://local.ping-devops.com:8443/agent-privileg
 
 **Mock-only by design.** This lab is a guided tour, not a console client: there is **no live engine and no live mode**. It contacts no Privilege console, no gateway and no remote service in any mode — the netguard refuses every non-loopback socket, with a self-test and a test asserting zero attempts.
 
-What "Real" means here: with `APG_MODE_REAL=1` in the lab's own `.env`, the rule-19 header switch can report `real`, and `GET /api/info` then shows `source: "real"` — but the content is the same simulation either way (the REAL modal says so). Real is never configured by default; the switch answers 409 with the reason until you opt in, and `MODE=mock` in `.env` forces the start mode. `POST /api/mode` takes exactly `{source:"mock"|"real"}` and switches at runtime, no restart.
+There is no Real switch: every explanation and diagram remains available in Mock. `GET /api/info` always reports `source: "mock"` and `realAvailable: false`; `POST /api/mode` keeps its exact `{source:"mock"|"real"}` request shape, accepts Mock, and refuses Real with 409 and the reason. A legacy `APG_MODE_REAL=1` or `MODE=real` setting safely starts Mock rather than claiming a real system.
 
 ## API
 

@@ -12,8 +12,7 @@ services:
       APG_BIND: 0.0.0.0
       SHELF_URL: ${SHELF_URL:-https://local.ping-devops.com:8443/demo-shelf}
       LAB_ALLOWED_HOSTS: ${LAB_ALLOWED_HOSTS:-agent-privilege-guide.local.ping-devops.com}
-      # Start mode. Mock is the default and the only fully-offline mode. APG_MODE_REAL=1 (owner's .env)
-      # enables the rule-19 Real switch; this lab contacts no live system in either mode.
+      # Mock only: legacy Real settings safely start Mock; no live engine exists.
       MODE: ${APG_MODE:-}
       APG_MODE_REAL: ${APG_MODE_REAL:-}
     read_only: true
