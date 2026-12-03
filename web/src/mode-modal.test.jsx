@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import App, { MODE_LINES } from "./App";
 
 // The Real-or-mock modal's wiring (the component's own behaviour is tested in the shared mode-modal folder).
@@ -57,23 +57,15 @@ describe("the Real-or-mock modal", () => {
     expect(screen.queryByTestId("mode-modal")).toBeNull();
   });
 
-  it("says REAL, and that the content is the same simulation, when the lab reports real", async () => {
-    stubFetch({ ...INFO, mode: "real", source: "real", realAvailable: true });
-    render(<App />);
-    const modal = await screen.findByTestId("mode-modal");
-    expect(modal).toHaveAttribute("data-mode", "real");
-    expect(modal).toHaveTextContent(/^REAL/);
-    expect(modal).toHaveTextContent(/no live engine/);
-    expect(modal).toHaveTextContent(/same simulation/);
-    expect(modal.textContent).toContain(MODE_LINES.real);
-  });
-
-  it("switching Mock to Real shows REAL even though MOCK was dismissed", async () => {
+  it("offers no Real mode: the guide has no live engine and the first-use disclosure is MOCK", async () => {
     stubFetch({ ...INFO, realAvailable: true });
     render(<App />);
-    fireEvent.click(await screen.findByTestId("mode-modal-ok"));
-    expect(screen.queryByTestId("mode-modal")).toBeNull();
-    fireEvent.change(await screen.findByTestId("mode-select"), { target: { value: "real" } });
-    await waitFor(() => expect(screen.getByTestId("mode-modal")).toHaveAttribute("data-mode", "real"));
+    const modal = await screen.findByTestId("mode-modal");
+    expect(modal).toHaveAttribute("data-mode", "mock");
+    expect(modal).toHaveTextContent(/no live engine/);
+    expect(screen.getByTestId("top-menu").querySelector('[data-testid="mode-seg"]')).toBeNull();
+    expect(screen.queryByTestId("mode-select")).toBeNull();
+    expect(screen.queryByTestId("mode-real")).toBeNull();
+    expect(MODE_LINES.real).toBeUndefined();
   });
 });
