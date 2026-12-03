@@ -182,6 +182,24 @@ describe("the rule-19 Mock/Real toggle", () => {
     expect(screen.getByTestId("release-notes")).toHaveTextContent(/Mock-only by design/);
     expect(screen.queryByText(/Mock\/Real toggle/)).toBeNull();
   });
+  it("the Present shortcut does not act behind open dialogs", async () => {
+    stubFetch();
+    render(<App />);
+    const user = userEvent.setup();
+    await screen.findByTestId("top-menu");
+    if (screen.queryByTestId("mode-modal-ok")) await user.click(screen.getByTestId("mode-modal-ok"));
+    await user.keyboard("p");
+    expect(screen.getAllByTestId("presenter")[0]).toHaveAttribute("aria-pressed", "true");
+    await user.keyboard("p");
+    expect(screen.getAllByTestId("presenter")[0]).toHaveAttribute("aria-pressed", "false");
+    await user.click(await screen.findByRole("button", { name: "v0.1.0" }));
+    await user.keyboard("p");
+    expect(screen.getAllByTestId("presenter")[0]).toHaveAttribute("aria-pressed", "false");
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByTestId("help-link"));
+    await user.keyboard("p");
+    expect(screen.getAllByTestId("presenter")[0]).toHaveAttribute("aria-pressed", "false");
+  });
 });
 
 describe("tabs", () => {

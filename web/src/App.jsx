@@ -76,13 +76,13 @@ export default function App() {
   }, []);
   useEffect(() => {
     const onKey = (event) => {
-      if (event.ctrlKey || event.metaKey || event.altKey || TYPED_TAB(event.target)) return;
+      if (notesOpen || helpOpen || event.ctrlKey || event.metaKey || event.altKey || TYPED_TAB(event.target)) return;
       if (event.key.toLowerCase() === "p") setPresent((current) => !current);
       if (event.key === "Escape") setPresent(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [helpOpen, notesOpen]);
 
   const loadAll = useCallback(async () => {
     try {
