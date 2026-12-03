@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
 
@@ -138,6 +138,49 @@ describe("the rule-19 Mock/Real toggle", () => {
     expect(document.documentElement).toHaveAttribute("data-theme", "dark");
     await user.click(screen.getByTestId("view-font-L"));
     expect(document.documentElement.style.getPropertyValue("--fs")).toBe("18px");
+  });
+
+  it("blocked storage keeps every destination and View working in memory", async () => {
+    for (const name of ["getItem", "setItem", "removeItem"]) Object.defineProperty(Storage.prototype, name, { configurable: true, value: () => { throw new DOMException("Blocked", "SecurityError"); } });
+    try {
+      stubFetch();
+      render(<App />);
+      await screen.findByTestId("top-menu");
+      const user = userEvent.setup();
+      await user.click(screen.getAllByRole("link", { name: "Facts & Talk" })[0]);
+      expect(await screen.findByText("measured fact")).toBeInTheDocument();
+      await user.click(screen.getByTestId("view-menu"));
+      await user.click(screen.getByTestId("view-theme-dark"));
+      expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+    } finally { for (const name of ["getItem", "setItem", "removeItem"]) Reflect.deleteProperty(Storage.prototype, name); }
+  });
+
+  it("URL and history navigation select the destination again", async () => {
+    window.location.hash = "#facts";
+    stubFetch();
+    render(<App />);
+    expect(await screen.findByText("measured fact")).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getAllByRole("link", { name: "Mental model" })[0]);
+    act(() => {
+      window.location.hash = "#agent-registry";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(await screen.findByText("use when onboarding agents")).toBeInTheDocument();
+    act(() => {
+      window.location.hash = "#facts";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    await screen.findByText("measured fact");
+  });
+
+  it("release notes describe the Mock-only header, not a removed Real control", async () => {
+    stubFetch();
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "v0.1.0" }));
+    expect(screen.getByTestId("release-notes")).toHaveTextContent(/Mock-only by design/);
+    expect(screen.queryByText(/Mock\/Real toggle/)).toBeNull();
   });
 });
 

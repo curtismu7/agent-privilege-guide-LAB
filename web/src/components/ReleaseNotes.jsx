@@ -19,7 +19,7 @@ export default function ReleaseNotes({ version, onClose }) {
           <li><strong>The three-layer mental model.</strong> Identity, Grant, Guardrail — plus discovery above them — as the first tab, with the guide's claim that every "it doesn't work" ticket is a mismatch between two layers.</li>
           <li><strong>Six diagram-studio diagrams.</strong> One per section plus the layer model, loaded by name from diagram-studio/1 data with Simulate, Reset, speed control and movable boxes.</li>
           <li><strong>Honest labelling.</strong> Every fact is measured, inferred or UNVERIFIED; product behaviours taken only from the Ping deck are labelled, never asserted.</li>
-          <li><strong>Rule-19 Mock/Real toggle.</strong> Mock-only by design: the netguard refuses every non-loopback call, Real is disabled with a reason, and per-visitor workspaces keep one visitor's state off another's.</li>
+          <li><strong>Mock-only by design.</strong> The first-use disclosure says everything is simulated, without a nonfunctional Real control. The netguard refuses every non-loopback call, and per-visitor workspaces keep one visitor's state off another's.</li>
         </ul>
         <p className="rn-close"><button ref={closeRef} type="button" onClick={onClose}>Close</button></p>
       </dialog>

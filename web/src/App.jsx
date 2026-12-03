@@ -31,6 +31,14 @@ const TABS = [
   { id: "facts", label: "Facts & Talk" },
 ];
 
+const read = (key, fallback) => { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } };
+const write = (key, value) => { try { localStorage.setItem(key, value); } catch { /* defaults remain available in memory */ } };
+const TYPED_TAB = (target) => /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName) || target?.isContentEditable;
+const destination = () => {
+  const id = window.location.hash.slice(1);
+  return TABS.some((t) => t.id === id) ? id : "mental-model";
+};
+
 const DIAGRAM_NAMES = [
   "apg-mental-model",
   "apg-agent-registry",
@@ -41,7 +49,7 @@ const DIAGRAM_NAMES = [
 ];
 
 export default function App() {
-  const [tab, setTab] = useState("mental-model");
+  const [tab, setTab] = useState(destination);
   const [story, setStory] = useState(null);
   const [info, setInfo] = useState(null);
   const [shelfUrl, setShelfUrl] = useState(null);
@@ -51,15 +59,30 @@ export default function App() {
   const [talkOpen, setTalkOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
-  const [theme, setTheme] = useState(() => (localStorage.getItem("theme") || "auto"));
-  const [fontSize, setFontSize] = useState(() => (localStorage.getItem("apg.font") || "M"));
+  const [theme, setTheme] = useState(() => read("theme", "auto"));
+  const [fontSize, setFontSize] = useState(() => read("apg.font", "M"));
   const { header, nav, inline } = useHeaderNav(Boolean(story));
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme === "auto" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : theme;
-    localStorage.setItem("theme", theme);
+    write("theme", theme);
   }, [theme]);
-  useEffect(() => { applyFontSize(fontSize); localStorage.setItem("apg.font", fontSize); }, [fontSize]);
+  useEffect(() => { applyFontSize(fontSize); write("apg.font", fontSize); }, [fontSize]);
+  useEffect(() => {
+    const update = () => setTab(destination());
+    window.addEventListener("hashchange", update);
+    window.addEventListener("popstate", update);
+    return () => { window.removeEventListener("hashchange", update); window.removeEventListener("popstate", update); };
+  }, []);
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || TYPED_TAB(event.target)) return;
+      if (event.key.toLowerCase() === "p") setPresent((current) => !current);
+      if (event.key === "Escape") setPresent(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const loadAll = useCallback(async () => {
     try {
@@ -98,7 +121,7 @@ export default function App() {
   const section = story.sections.find((s) => s.id === tab);
   const select = (id) => {
     setTab(id);
-    try { window.history.replaceState(null, "", `#${id}`); } catch { /* storage/history unavailable */ }
+    try { window.history.pushState(null, "", `#${id}`); } catch { /* history is optional; the selected destination remains usable */ }
   };
   const closeMenuOnTab = (event) => {
     if (!event.target.closest(".sheet__nav a[href]")) return;
@@ -109,7 +132,7 @@ export default function App() {
   const tabs = (
     <nav className="sheet__nav" aria-label="Lab sections">
       {TABS.map((t) => (
-        <a key={t.id} href={`#${t.id}`} aria-current={tab === t.id ? "page" : undefined} onClick={(e) => { e.preventDefault(); select(t.id); }}>{t.label}</a>
+        <a key={t.id} href={`#${t.id}`} aria-current={tab === t.id ? "page" : undefined} onClick={(e) => { if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); select(t.id); } }}>{t.label}</a>
       ))}
     </nav>
   );
@@ -126,7 +149,7 @@ export default function App() {
         </span>
         <nav ref={nav} hidden={!inline} className="shell-bar__nav" aria-label="Lab sections" tabIndex={0}>
           {TABS.map((t) => (
-            <a key={t.id} href={`#${t.id}`} aria-current={tab === t.id ? "page" : undefined} onClick={(e) => { e.preventDefault(); select(t.id); }}>{t.label}</a>
+            <a key={t.id} href={`#${t.id}`} aria-current={tab === t.id ? "page" : undefined} onClick={(e) => { if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); select(t.id); } }}>{t.label}</a>
           ))}
         </nav>
         <TopMenu
